@@ -9,6 +9,10 @@ export default defineConfig({
     vue(),
     tailwindcss(),
   ],
+  test: {
+    environment: 'jsdom',
+    globals: false,
+  },
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, './src'),

@@ -3,6 +3,7 @@ import AccommodationSection from "./AccommodationSection.vue";
 import BudgetSummary from "./BudgetSummary.vue";
 import ExtraServicesSection from "./ExtraServicesSection.vue";
 import ClientEventSection from "./ClientEventSection.vue";
+import MissingFieldsCallout from "./MissingFieldsCallout.vue";
 import OfferLinesSection from "./OfferLinesSection.vue";
 import PerDiemSection from "./PerDiemSection.vue";
 import ToggleSection from "./ToggleSection.vue";
@@ -18,7 +19,8 @@ const budgetStore = useBudgetStore();
   <div
     class="mt-6 grid min-w-0 gap-8 sm:mt-10 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(260px,328px)] lg:items-start"
   >
-    <form class="min-w-0">
+    <form class="min-w-0" novalidate @submit.prevent>
+      <MissingFieldsCallout />
       <ClientEventSection />
       <OfferLinesSection
         v-for="(opcion, index) in budgetStore.formBudget.opciones"

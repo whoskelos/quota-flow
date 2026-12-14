@@ -96,7 +96,9 @@ const handleRemoveOption = () => {
     </ul>
 
     <div class="mb-5 w-full max-w-md">
-      <label class="lbl" :for="`add-offer-${optionIndex}`">Añadir oferta</label>
+      <label class="lbl lbl-req" :for="`add-offer-${optionIndex}`">
+        Añadir oferta
+      </label>
       <select
         :id="`add-offer-${optionIndex}`"
         v-model="selectedOffer"

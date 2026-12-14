@@ -6,13 +6,15 @@ const budgetStore = useBudgetStore();
 <template>
   <section class="card">
     <h2 class="card-h2"><span class="card-dot"></span>Cliente y evento</h2>
-    <p class="hint">Datos que identifican a quién va dirigido el presupuesto.</p>
+    <p class="hint !mb-2">Datos que identifican a quién va dirigido el presupuesto.</p>
+    <p class="req-legend">Campo obligatorio para descargar el PDF.</p>
 
     <div class="fgrid">
       <div>
-        <label class="lbl" for="c-titulo">Título del presupuesto</label>
+        <label class="lbl lbl-req" for="c-titulo">Título del presupuesto</label>
         <input
           id="c-titulo"
+          aria-required="true"
           v-model="budgetStore.formBudget.cliente.titulo"
           type="text"
           class="inp"
@@ -21,9 +23,10 @@ const budgetStore = useBudgetStore();
       </div>
 
       <div>
-        <label class="lbl" for="c-nombre">Nombre del cliente</label>
+        <label class="lbl lbl-req" for="c-nombre">Nombre del cliente</label>
         <input
           id="c-nombre"
+          aria-required="true"
           v-model="budgetStore.formBudget.cliente.nombre"
           type="text"
           class="inp"
@@ -32,9 +35,10 @@ const budgetStore = useBudgetStore();
       </div>
 
       <div>
-        <label class="lbl" for="c-evento">Nombre del evento</label>
+        <label class="lbl lbl-req" for="c-evento">Nombre del evento</label>
         <input
           id="c-evento"
+          aria-required="true"
           v-model="budgetStore.formBudget.cliente.evento"
           type="text"
           class="inp"

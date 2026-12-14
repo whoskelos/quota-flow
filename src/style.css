@@ -81,6 +81,17 @@
   .lbl {
     @apply mb-1.5 block text-[.78rem] text-dim;
   }
+  .lbl-req::after {
+    content: " *";
+    @apply text-gold;
+  }
+  .req-legend {
+    @apply mb-6 text-[.8rem] text-dim;
+  }
+  .req-legend::before {
+    content: "* ";
+    @apply text-gold;
+  }
   .inp {
     @apply w-full rounded-[3px] border border-line bg-field px-3 py-2.5 text-base text-chalk placeholder:text-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold sm:text-[.95rem];
   }

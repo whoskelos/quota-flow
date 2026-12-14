@@ -16,6 +16,8 @@ const props = defineProps({
 
 const budgetStore = useBudgetStore();
 
+const isManual = (optionIndex) => budgetStore.optionTotals[optionIndex]?.isManual;
+
 const getLineTotal = (offer) => num(offer.units) * num(offer.unitPrice);
 </script>
 
@@ -45,12 +47,16 @@ const getLineTotal = (offer) => num(offer.units) * num(offer.unitPrice);
 
       <div class="grid grid-cols-2 gap-3 lg:contents">
         <div class="min-w-0">
-          <label class="lbl" :for="`o-unidades-${optionIndex}-${index}`">
+          <label
+            class="lbl lbl-req"
+            :for="`o-unidades-${optionIndex}-${index}`"
+          >
             Unidades
           </label>
           <input
             :id="`o-unidades-${optionIndex}-${index}`"
             v-model="offer.units"
+            aria-required="true"
             type="text"
             class="inp"
             inputmode="decimal"
@@ -59,12 +65,17 @@ const getLineTotal = (offer) => num(offer.units) * num(offer.unitPrice);
         </div>
 
         <div class="min-w-0">
-          <label class="lbl" :for="`o-precio-${optionIndex}-${index}`">
+          <label
+            class="lbl"
+            :class="{ 'lbl-req': !isManual(optionIndex) }"
+            :for="`o-precio-${optionIndex}-${index}`"
+          >
             Precio / unidad
           </label>
           <input
             :id="`o-precio-${optionIndex}-${index}`"
             v-model="offer.unitPrice"
+            :aria-required="!isManual(optionIndex)"
             type="text"
             class="inp"
             inputmode="decimal"
