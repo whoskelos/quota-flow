@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, reactive } from "vue";
+import { computed, reactive, ref } from "vue";
 import { num } from "@/utils/parseNumber";
 
 export const useBudgetStore = defineStore("budget", () => {
@@ -127,43 +127,84 @@ export const useBudgetStore = defineStore("budget", () => {
     });
   });
 
-  const canDownload = computed(() => {
+  // Cada entrada apunta (por `id`) al input del DOM que hay que rellenar.
+  const missingFields = computed(() => {
     const { cliente, opciones, serviciosExtras } = formBudget;
-    const clientReady = [cliente.nombre, cliente.evento, cliente.titulo].every(
-      (value) => value.trim() !== "",
-    );
-    const extrasReady = serviciosExtras.every((servicio) => {
-      return (
-        servicio.descripcion.trim() !== "" &&
-        num(servicio.horas) > 0 &&
-        num(servicio.precioHora) > 0
-      );
+    const missing = [];
+
+    [
+      ["c-titulo", "Título del presupuesto", cliente.titulo],
+      ["c-nombre", "Nombre del cliente", cliente.nombre],
+      ["c-evento", "Nombre del evento", cliente.evento],
+    ].forEach(([id, label, value]) => {
+      if (String(value ?? "").trim() === "") {
+        missing.push({ id, label });
+      }
     });
 
-    if (!clientReady || !extrasReady || opciones.length === 0) {
-      return false;
-    }
+    opciones.forEach((opcion, optionIndex) => {
+      const optionLabel = `Opción ${optionIndex + 1}`;
 
-    return opciones.every((opcion, index) => {
       if (opcion.lineas.length === 0) {
-        return false;
+        missing.push({
+          id: `add-offer-${optionIndex}`,
+          label: `${optionLabel}: añade al menos una oferta`,
+        });
+        return;
       }
 
-      const isManual = optionTotals.value[index].isManual;
+      const isManual = optionTotals.value[optionIndex].isManual;
 
-      return opcion.lineas.every((line) => {
+      opcion.lineas.forEach((line, lineIndex) => {
+        const lineLabel = `${optionLabel}, ${line.name}`;
+
         if (num(line.units) <= 0) {
-          return false;
+          missing.push({
+            id: `o-unidades-${optionIndex}-${lineIndex}`,
+            label: `${lineLabel}: unidades`,
+          });
         }
 
-        if (isManual) {
-          return true;
+        if (!isManual && num(line.unitPrice) <= 0) {
+          missing.push({
+            id: `o-precio-${optionIndex}-${lineIndex}`,
+            label: `${lineLabel}: precio / unidad`,
+          });
         }
-
-        return num(line.unitPrice) > 0;
       });
     });
+
+    serviciosExtras.forEach((servicio, index) => {
+      const extraLabel = `Servicio extra ${index + 1}`;
+
+      if (String(servicio.descripcion ?? "").trim() === "") {
+        missing.push({
+          id: `se-desc-${servicio.id}`,
+          label: `${extraLabel}: servicio`,
+        });
+      }
+      if (num(servicio.horas) <= 0) {
+        missing.push({
+          id: `se-horas-${servicio.id}`,
+          label: `${extraLabel}: horas`,
+        });
+      }
+      if (num(servicio.precioHora) <= 0) {
+        missing.push({
+          id: `se-precio-${servicio.id}`,
+          label: `${extraLabel}: € / hora`,
+        });
+      }
+    });
+
+    return missing;
   });
+
+  const canDownload = computed(() => missingFields.value.length === 0);
+
+  // Se activa al intentar guardar; mientras es true se muestra el aviso con
+  // los campos pendientes (que se va vaciando a medida que se rellenan).
+  const submitAttempted = ref(false);
 
   return {
     formBudget,
@@ -179,6 +220,8 @@ export const useBudgetStore = defineStore("budget", () => {
     serviciosExtrasTotal,
     extrasTotal,
     optionTotals,
+    missingFields,
     canDownload,
+    submitAttempted,
   };
 });

@@ -31,10 +31,11 @@ const getLineTotal = (servicio) => num(servicio.horas) * num(servicio.precioHora
         class="grid gap-3 rounded border border-line bg-panel p-3.5 sm:p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end lg:gap-2.5"
       >
         <div class="min-w-0">
-          <label class="lbl" :for="`se-desc-${servicio.id}`">Servicio</label>
+          <label class="lbl lbl-req" :for="`se-desc-${servicio.id}`">Servicio</label>
           <input
             :id="`se-desc-${servicio.id}`"
             v-model="servicio.descripcion"
+            aria-required="true"
             type="text"
             class="inp"
             placeholder="Animación"
@@ -43,10 +44,11 @@ const getLineTotal = (servicio) => num(servicio.horas) * num(servicio.precioHora
 
         <div class="grid grid-cols-2 gap-3 lg:contents">
           <div class="min-w-0">
-            <label class="lbl" :for="`se-horas-${servicio.id}`">Horas</label>
+            <label class="lbl lbl-req" :for="`se-horas-${servicio.id}`">Horas</label>
             <input
               :id="`se-horas-${servicio.id}`"
               v-model="servicio.horas"
+            aria-required="true"
               type="text"
               class="inp"
               inputmode="decimal"
@@ -55,10 +57,11 @@ const getLineTotal = (servicio) => num(servicio.horas) * num(servicio.precioHora
           </div>
 
           <div class="min-w-0">
-            <label class="lbl" :for="`se-precio-${servicio.id}`">€ / hora</label>
+            <label class="lbl lbl-req" :for="`se-precio-${servicio.id}`">€ / hora</label>
             <input
               :id="`se-precio-${servicio.id}`"
               v-model="servicio.precioHora"
+            aria-required="true"
               type="text"
               class="inp"
               inputmode="decimal"

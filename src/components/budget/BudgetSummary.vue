@@ -1,7 +1,8 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useBudgetStore } from "@/stores/useBudgetStore";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { scrollToField } from "@/utils/scrollToField";
 import { useBudgetPdf } from "@/utils/useBudgetPDF";
 
 const budgetStore = useBudgetStore();
@@ -9,9 +10,18 @@ const { exportarPDF } = useBudgetPdf(budgetStore);
 const isGeneratingPdf = ref(false);
 
 async function handleDownloadPdf() {
-  if (isGeneratingPdf.value || !budgetStore.canDownload) {
+  if (isGeneratingPdf.value) {
     return;
   }
+
+  if (!budgetStore.canDownload) {
+    budgetStore.submitAttempted = true;
+    await nextTick();
+    scrollToField("missing-fields-callout", { block: "start" });
+    return;
+  }
+
+  budgetStore.submitAttempted = false;
 
   isGeneratingPdf.value = true;
   try {
@@ -71,7 +81,7 @@ const rows = computed(() => [
     <button
       type="button"
       class="mt-5 min-h-11 w-full rounded-[3px] bg-gold px-4 py-2.5 text-sm font-medium text-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
-      :disabled="!budgetStore.canDownload || isGeneratingPdf"
+      :disabled="isGeneratingPdf"
       @click="handleDownloadPdf"
     >
       {{ isGeneratingPdf ? "Generando PDF..." : "Descargar PDF" }}
