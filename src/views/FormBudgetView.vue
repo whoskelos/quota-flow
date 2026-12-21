@@ -1,68 +1,45 @@
 <script setup>
+import { computed } from "vue";
+import { useRouter } from "vue-router";
 import BudgetForm from "@/components/budget/BudgetForm.vue";
+import { DISCARD_CHANGES_MESSAGE } from "@/constants/messages";
+import { useBudgetStore } from "@/stores/useBudgetStore";
+import { useBudgetsStore } from "@/stores/useBudgetsStore";
+
+const router = useRouter();
+const budgetStore = useBudgetStore();
+const budgetsStore = useBudgetsStore();
+
+const statusLabel = computed(() => {
+  const budget = budgetsStore.getBudget(budgetStore.currentBudgetId);
+  if (!budget) {
+    return "Presupuesto nuevo";
+  }
+  return budget.status === "generated" ? "Presupuesto generado" : "Borrador";
+});
+
+const handleNewBudget = () => {
+  if (budgetStore.isDirty && !window.confirm(DISCARD_CHANGES_MESSAGE)) {
+    return;
+  }
+  budgetStore.resetBudget();
+  router.push({ name: "budget-new" });
+};
 </script>
 
 <template>
-  <div
-    class="mx-auto max-w-[1180px] min-w-0 overflow-x-clip px-4 pb-[max(4rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6"
-  >
-    <header
-      class="relative flex flex-col gap-1.5 border-b border-line pb-6 pt-6 sm:pb-10 sm:pt-10 md:pt-14"
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-3 sm:mt-8">
+    <p class="text-[.88rem] text-dim" data-test="budget-status">
+      {{ statusLabel }}
+    </p>
+    <button
+      type="button"
+      class="min-h-11 rounded-[3px] border border-line-strong px-4 py-2 text-sm text-chalk hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+      @click="handleNewBudget"
     >
-      <svg
-        width="34"
-        height="34"
-        viewBox="0 0 34 34"
-        fill="none"
-        aria-hidden="true"
-      >
-        <circle
-          cx="17"
-          cy="17"
-          r="15"
-          class="stroke-gold"
-          stroke-width="1.5"
-        />
-        <path
-          d="M7 21 C 11 11, 23 11, 27 21"
-          class="stroke-wine"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-      </svg>
-      <h1
-        class="mt-2.5 text-[clamp(2rem,5vw,3.1rem)] font-semibold tracking-tight"
-      >
-        Aeria&nbsp;Trois
-      </h1>
-      <p class="max-w-[46ch] text-base text-dim">
-        Generador de presupuestos para actuaciones aéreas. Rellena cada apartado
-        y el total se calcula solo.
-      </p>
-      <svg
-        class="pointer-events-none absolute right-0 top-6 hidden h-[100px] w-[150px] opacity-40 md:top-8 md:block md:h-[120px] md:w-[180px] md:opacity-50"
-        viewBox="0 0 180 120"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M2 4 H178"
-          class="stroke-chalk"
-          stroke-width="1"
-          stroke-opacity="0.5"
-        />
-        <path d="M60 4 V96" class="stroke-gold" stroke-width="1" />
-        <path d="M120 4 V70" class="stroke-gold" stroke-width="1" />
-        <path
-          d="M60 96 Q 90 118, 120 70"
-          class="stroke-wine"
-          stroke-width="1.5"
-        />
-        <circle cx="60" cy="96" r="2.5" class="fill-gold" />
-        <circle cx="120" cy="70" r="2.5" class="fill-gold" />
-      </svg>
-    </header>
-
-    <BudgetForm />
+      Nuevo presupuesto
+    </button>
   </div>
+
+  <BudgetForm />
 </template>

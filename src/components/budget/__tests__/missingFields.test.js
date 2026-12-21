@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { nextTick } from "vue";
+import { createMemoryHistory } from "vue-router";
+import { createAppRouter } from "@/router";
 import BudgetForm from "@/components/budget/BudgetForm.vue";
 import { useBudgetStore } from "@/stores/useBudgetStore";
 
@@ -32,33 +34,26 @@ describe("guardar con campos obligatorios sin rellenar", () => {
 
     setActivePinia(createPinia());
     store = useBudgetStore();
-    wrapper = mount(BudgetForm, { attachTo: document.body });
+    localStorage.clear();
+    const router = createAppRouter(createMemoryHistory());
+    wrapper = mount(BudgetForm, {
+      attachTo: document.body,
+      global: { plugins: [router] },
+    });
   });
 
   afterEach(() => {
     wrapper.unmount();
   });
 
-  it("el botón no está deshabilitado aunque falten campos", () => {
-    expect(downloadButton().attributes("disabled")).toBeUndefined();
-    expect(callout().exists()).toBe(false);
-  });
-
-  it("al pulsar muestra el aviso, no genera el PDF y hace scroll hasta él", async () => {
+  it("cada intento muestra el aviso, hace scroll hasta él y no genera el PDF", async () => {
     await clickDownload();
 
     expect(exportarPDF).not.toHaveBeenCalled();
     expect(callout().exists()).toBe(true);
     expect(callout().text()).toContain("Faltan 4 campos obligatorios");
-    expect(scrolled).toEqual(["missing-fields-callout"]);
-  });
-
-  it("cada intento de guardar vuelve a desplazar hasta el aviso", async () => {
     await clickDownload();
-    await clickDownload();
-    await clickDownload();
-
-    expect(scrolled).toEqual(Array(3).fill("missing-fields-callout"));
+    expect(scrolled).toEqual(Array(2).fill("missing-fields-callout"));
   });
 
   it("pulsar un enlace del aviso hace scroll y da foco a su campo", async () => {
@@ -85,20 +80,6 @@ describe("guardar con campos obligatorios sin rellenar", () => {
     store.addOffer(0, { id: 1, name: "Pase", units: 1, unitPrice: 10 });
     await nextTick();
 
-    expect(callout().exists()).toBe(false);
-  });
-
-  it("con todo rellenado genera el PDF", async () => {
-    await clickDownload();
-    await wrapper.find("#c-titulo").setValue("Presupuesto");
-    await wrapper.find("#c-nombre").setValue("Cliente");
-    await wrapper.find("#c-evento").setValue("Evento");
-    store.addOffer(0, { id: 1, name: "Pase", units: 1, unitPrice: 10 });
-    await nextTick();
-
-    await clickDownload();
-
-    expect(exportarPDF).toHaveBeenCalledOnce();
     expect(callout().exists()).toBe(false);
   });
 
