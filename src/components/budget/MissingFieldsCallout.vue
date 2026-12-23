@@ -19,9 +19,11 @@ const visible = computed(
     class="mb-8 rounded border border-gold/60 bg-panel p-4 sm:p-5"
   >
     <h2 class="text-[1rem] font-medium text-gold">
-      Faltan {{ budgetStore.missingFields.length }}
-      {{ budgetStore.missingFields.length === 1 ? "campo" : "campos" }}
-      obligatorios
+      {{
+        budgetStore.missingFields.length === 1
+          ? "Falta 1 campo obligatorio"
+          : `Faltan ${budgetStore.missingFields.length} campos obligatorios`
+      }}
     </h2>
     <p class="mb-3 mt-1 text-[.85rem] text-dim">
       Pulsa en un campo para ir directamente a él.

@@ -1,6 +1,8 @@
 import { defineStore } from "pinia";
 import { computed, reactive, ref } from "vue";
-import { num } from "@/utils/parseNumber";
+import { calculateBudgetTotals } from "@/utils/budgetTotals";
+import { cloneData } from "@/utils/cloneData";
+import { getMissingFields } from "@/utils/missingFields";
 
 export const useBudgetStore = defineStore("budget", () => {
   const createOption = () => ({
@@ -27,6 +29,38 @@ export const useBudgetStore = defineStore("budget", () => {
   });
 
   const formBudget = reactive(initialState());
+
+  // Registro (borrador o generado) del que viene el formulario; null si es nuevo.
+  const currentBudgetId = ref(null);
+  // Estado del formulario en el último guardado; sirve para saber si hay cambios.
+  const savedSnapshot = ref(JSON.stringify(formBudget));
+  const isDirty = computed(() => JSON.stringify(formBudget) !== savedSnapshot.value);
+
+  const loadBudget = (data, id) => {
+    Object.assign(formBudget, { ...initialState(), ...cloneData(data) });
+    currentBudgetId.value = id;
+    savedSnapshot.value = JSON.stringify(formBudget);
+    submitAttempted.value = false;
+  };
+
+  const resetBudget = () => {
+    Object.assign(formBudget, initialState());
+    currentBudgetId.value = null;
+    savedSnapshot.value = JSON.stringify(formBudget);
+    submitAttempted.value = false;
+  };
+
+  // El formulario queda guardado en el registro `id`.
+  const markSaved = (id) => {
+    currentBudgetId.value = id;
+    savedSnapshot.value = JSON.stringify(formBudget);
+  };
+
+  // El registro abierto se ha borrado: el contenido pasa a ser un presupuesto sin guardar.
+  const detachBudget = () => {
+    currentBudgetId.value = null;
+    savedSnapshot.value = "";
+  };
 
   const addOption = () => {
     formBudget.opciones.push(createOption());
@@ -66,139 +100,15 @@ export const useBudgetStore = defineStore("budget", () => {
     formBudget.serviciosExtras.splice(index, 1);
   };
 
-  const dietasTotal = computed(() => {
-    const { activo, personas, precio, dias } = formBudget.dietas;
-    if (!activo) {
-      return 0;
-    }
-    return num(personas) * num(precio) * num(dias);
-  });
+  const totals = computed(() => calculateBudgetTotals(formBudget));
+  const dietasTotal = computed(() => totals.value.dietasTotal);
+  const transporteTotal = computed(() => totals.value.transporteTotal);
+  const alojamientoTotal = computed(() => totals.value.alojamientoTotal);
+  const serviciosExtrasTotal = computed(() => totals.value.serviciosExtrasTotal);
+  const extrasTotal = computed(() => totals.value.extrasTotal);
+  const optionTotals = computed(() => totals.value.options);
 
-  const transporteTotal = computed(() => {
-    const { activo, km, precio, idaVuelta } = formBudget.transporte;
-    if (!activo) {
-      return 0;
-    }
-    return num(km) * (idaVuelta ? 2 : 1) * num(precio);
-  });
-
-  const alojamientoTotal = computed(() => {
-    const { activo, unidades, precio } = formBudget.alojamiento;
-    if (!activo) {
-      return 0;
-    }
-    return num(unidades) * num(precio);
-  });
-
-  const serviciosExtrasTotal = computed(() => {
-    return formBudget.serviciosExtras.reduce(
-      (acc, servicio) => acc + num(servicio.horas) * num(servicio.precioHora),
-      0,
-    );
-  });
-
-  const extrasTotal = computed(() => {
-    return (
-      dietasTotal.value +
-      transporteTotal.value +
-      alojamientoTotal.value +
-      serviciosExtrasTotal.value
-    );
-  });
-
-  const optionTotals = computed(() => {
-    return formBudget.opciones.map((opcion) => {
-      const subtotal = opcion.lineas.reduce(
-        (acc, offer) => acc + num(offer.units) * num(offer.unitPrice),
-        0,
-      );
-      const discount = (subtotal * num(opcion.descuentoPct)) / 100;
-      const discounted = subtotal - discount;
-      const calculated = discounted + extrasTotal.value;
-      const isManual = num(opcion.totalManual) > 0;
-
-      return {
-        subtotal,
-        discount,
-        discounted,
-        total: isManual ? num(opcion.totalManual) : calculated,
-        isManual,
-      };
-    });
-  });
-
-  // Cada entrada apunta (por `id`) al input del DOM que hay que rellenar.
-  const missingFields = computed(() => {
-    const { cliente, opciones, serviciosExtras } = formBudget;
-    const missing = [];
-
-    [
-      ["c-titulo", "Título del presupuesto", cliente.titulo],
-      ["c-nombre", "Nombre del cliente", cliente.nombre],
-      ["c-evento", "Nombre del evento", cliente.evento],
-    ].forEach(([id, label, value]) => {
-      if (String(value ?? "").trim() === "") {
-        missing.push({ id, label });
-      }
-    });
-
-    opciones.forEach((opcion, optionIndex) => {
-      const optionLabel = `Opción ${optionIndex + 1}`;
-
-      if (opcion.lineas.length === 0) {
-        missing.push({
-          id: `add-offer-${optionIndex}`,
-          label: `${optionLabel}: añade al menos una oferta`,
-        });
-        return;
-      }
-
-      const isManual = optionTotals.value[optionIndex].isManual;
-
-      opcion.lineas.forEach((line, lineIndex) => {
-        const lineLabel = `${optionLabel}, ${line.name}`;
-
-        if (num(line.units) <= 0) {
-          missing.push({
-            id: `o-unidades-${optionIndex}-${lineIndex}`,
-            label: `${lineLabel}: unidades`,
-          });
-        }
-
-        if (!isManual && num(line.unitPrice) <= 0) {
-          missing.push({
-            id: `o-precio-${optionIndex}-${lineIndex}`,
-            label: `${lineLabel}: precio / unidad`,
-          });
-        }
-      });
-    });
-
-    serviciosExtras.forEach((servicio, index) => {
-      const extraLabel = `Servicio extra ${index + 1}`;
-
-      if (String(servicio.descripcion ?? "").trim() === "") {
-        missing.push({
-          id: `se-desc-${servicio.id}`,
-          label: `${extraLabel}: servicio`,
-        });
-      }
-      if (num(servicio.horas) <= 0) {
-        missing.push({
-          id: `se-horas-${servicio.id}`,
-          label: `${extraLabel}: horas`,
-        });
-      }
-      if (num(servicio.precioHora) <= 0) {
-        missing.push({
-          id: `se-precio-${servicio.id}`,
-          label: `${extraLabel}: € / hora`,
-        });
-      }
-    });
-
-    return missing;
-  });
+  const missingFields = computed(() => getMissingFields(formBudget));
 
   const canDownload = computed(() => missingFields.value.length === 0);
 
@@ -223,5 +133,11 @@ export const useBudgetStore = defineStore("budget", () => {
     missingFields,
     canDownload,
     submitAttempted,
+    currentBudgetId,
+    isDirty,
+    loadBudget,
+    resetBudget,
+    markSaved,
+    detachBudget,
   };
 });
