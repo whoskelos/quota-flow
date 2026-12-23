@@ -1,11 +1,34 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted } from "vue";
-import { START_LOCATION, useRouter } from "vue-router";
+import { nextTick, onBeforeUnmount, onMounted, watch } from "vue";
+import { START_LOCATION, useRoute, useRouter } from "vue-router";
 import AppTabs from "@/components/layout/AppTabs.vue";
+import { DISCARD_CHANGES_MESSAGE } from "@/constants/messages";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useBudgetStore } from "@/stores/useBudgetStore";
 
 const router = useRouter();
+const route = useRoute();
 const budgetStore = useBudgetStore();
+const auth = useAuthStore();
+
+// Si la sesión termina (caducada o cerrada en otra pestaña), se vuelve al login.
+watch(
+  () => auth.isSignedIn,
+  (signedIn) => {
+    if (!signedIn && auth.initialized && route.name !== "login") {
+      router.replace({ name: "login", query: { redirect: route.fullPath } });
+    }
+  },
+);
+
+async function handleSignOut() {
+  if (budgetStore.isDirty && !window.confirm(DISCARD_CHANGES_MESSAGE)) {
+    return;
+  }
+  // El formulario vive en memoria: no debe quedar a la vista de la siguiente sesión.
+  budgetStore.resetBudget();
+  await auth.signOut();
+}
 
 // Tras navegar, el foco pasa al contenido para lectores de pantalla y teclado.
 router.afterEach((_to, from) => {
@@ -53,6 +76,19 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", warnBeforeUnloa
           stroke-linecap="round"
         />
       </svg>
+      <div
+        v-if="auth.isSignedIn"
+        class="absolute right-0 top-2 flex max-w-[60%] items-center gap-3 text-[.8rem] text-dim sm:top-4"
+      >
+        <span class="hidden truncate sm:inline" data-test="user-email">{{ auth.email }}</span>
+        <button
+          type="button"
+          class="min-h-11 rounded-[3px] border border-line-strong px-3 py-2 text-chalk hover:border-gold focus-visible:outline-2 focus-visible:outline-gold sm:min-h-0 sm:py-1.5"
+          @click="handleSignOut"
+        >
+          Cerrar sesión
+        </button>
+      </div>
       <h1
         class="mt-2.5 text-[clamp(2rem,5vw,3.1rem)] font-semibold tracking-tight"
       >
@@ -86,7 +122,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", warnBeforeUnloa
       </svg>
     </header>
 
-    <AppTabs />
+    <AppTabs v-if="auth.isSignedIn" />
 
     <main id="main-content" tabindex="-1" class="outline-none">
       <RouterView />
