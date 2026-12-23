@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: false,
+    setupFiles: ['./src/__tests__/helpers/setup.js'],
   },
   resolve: {
     alias: {

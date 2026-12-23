@@ -1,10 +1,17 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { DISCARD_CHANGES_MESSAGE } from "@/constants/messages";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useBudgetStore } from "@/stores/useBudgetStore";
 import { useBudgetsStore } from "@/stores/useBudgetsStore";
 
 export const routes = [
   { path: "/", redirect: { name: "budget-new" } },
+  {
+    path: "/entrar",
+    name: "login",
+    component: () => import("@/views/LoginView.vue"),
+    meta: { public: true },
+  },
   {
     path: "/presupuesto/nuevo",
     name: "budget-new",
@@ -33,6 +40,19 @@ export const routes = [
 // El formulario es único (vive en el store): esta guarda decide qué registro
 // está cargado en él al entrar en una ruta de presupuesto.
 export function installGuards(router) {
+  // Sin sesión de una cuenta autorizada solo se puede ver la pantalla de login.
+  router.beforeEach(async (to) => {
+    const auth = useAuthStore();
+    await auth.init();
+    if (to.meta.public) {
+      return auth.isSignedIn ? { name: "budget-new" } : true;
+    }
+    if (!auth.isSignedIn) {
+      return { name: "login", query: { redirect: to.fullPath } };
+    }
+    return true;
+  });
+
   router.beforeEach((to) => {
     if (to.name === "budget-new") {
       const { currentBudgetId } = useBudgetStore();

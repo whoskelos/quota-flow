@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { calculateBudgetTotals } from "@/utils/budgetTotals";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { getMissingFields } from "@/utils/missingFields";
+import { SYNC_COPY, needsAttention, syncStatusOf } from "@/utils/syncStatus";
 
 const props = defineProps({
   budget: { type: Object, required: true },
@@ -22,6 +23,9 @@ const isGenerated = computed(() => props.budget.status === "generated");
 const isIncomplete = computed(
   () => !isGenerated.value && getMissingFields(props.budget.data).length > 0,
 );
+const syncStatus = computed(() => syncStatusOf(props.budget));
+const syncCopy = computed(() => SYNC_COPY[syncStatus.value]);
+const syncNeedsAttention = computed(() => needsAttention(props.budget));
 const dateLabel = computed(() =>
   isGenerated.value
     ? `Generado el ${dateFormat.format(new Date(props.budget.generatedAt))}`
@@ -47,11 +51,27 @@ const optionTotals = computed(
         >
           Incompleto
         </span>
+        <span
+          v-if="syncCopy"
+          class="shrink-0 rounded-[3px] border px-1.5 py-0.5 text-[.72rem]"
+          :class="{
+            'border-success/60 text-success': syncStatus === 'cloud',
+            'border-line-strong text-dim': syncStatus === 'local',
+            'border-wine text-chalk': syncStatus === 'error',
+          }"
+          :data-sync="syncStatus"
+          data-test="sync-badge"
+        >
+          {{ syncCopy.badge }}
+        </span>
       </div>
       <p class="mt-0.5 text-[.88rem] text-dim">
         {{ clientName }}<template v-if="eventName"> · {{ eventName }}</template>
       </p>
       <p class="mt-1 text-[.8rem] text-faint">{{ dateLabel }}</p>
+      <p v-if="syncNeedsAttention" class="mt-1 text-[.8rem] text-dim" data-test="sync-hint">
+        {{ syncCopy.hint }}
+      </p>
 
       <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[.85rem] tabular-nums">
         <li v-for="(totals, index) in optionTotals" :key="index">

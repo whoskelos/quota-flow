@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useRouter } from "vue-router";
 import BudgetCard from "@/components/budgets/BudgetCard.vue";
 import BudgetsEmptyState from "@/components/budgets/BudgetsEmptyState.vue";
@@ -36,6 +36,16 @@ const COPY = {
 };
 
 onBeforeUnmount(budgetsStore.clearNotice);
+
+const isRetrying = ref(false);
+async function handleRetrySync() {
+  isRetrying.value = true;
+  try {
+    await budgetsStore.retrySync();
+  } finally {
+    isRetrying.value = false;
+  }
+}
 
 const copy = computed(() => COPY[props.status]);
 const budgets = computed(() =>
@@ -94,6 +104,29 @@ const handleDelete = (id) => {
       data-test="storage-error"
     >
       {{ budgetsStore.storageError }}
+    </p>
+
+    <p
+      v-if="budgetsStore.notInCloudCount > 0"
+      role="status"
+      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded border border-line-strong bg-panel px-4 py-3 text-[.88rem]"
+      data-test="not-in-cloud"
+    >
+      <span>
+        {{
+          budgetsStore.notInCloudCount === 1
+            ? "1 presupuesto está solo en este dispositivo."
+            : `${budgetsStore.notInCloudCount} presupuestos están solo en este dispositivo.`
+        }}
+      </span>
+      <button
+        type="button"
+        class="min-h-11 rounded-[3px] border border-line-strong px-3 py-2 text-[.82rem] text-chalk hover:border-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 sm:min-h-0 sm:py-1.5"
+        :disabled="isRetrying"
+        @click="handleRetrySync"
+      >
+        {{ isRetrying ? "Reintentando..." : "Reintentar" }}
+      </button>
     </p>
 
     <BudgetsEmptyState

@@ -25,3 +25,6 @@ dist-ssr
 
 # Notas de trabajo locales
 docs/
+
+# Configuración local de MCP
+.mcp.json
