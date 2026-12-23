@@ -5,11 +5,26 @@ import AppTabs from "@/components/layout/AppTabs.vue";
 import { DISCARD_CHANGES_MESSAGE } from "@/constants/messages";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useBudgetStore } from "@/stores/useBudgetStore";
+import { useBudgetsStore } from "@/stores/useBudgetsStore";
 
 const router = useRouter();
 const route = useRoute();
 const budgetStore = useBudgetStore();
 const auth = useAuthStore();
+const budgetsStore = useBudgetsStore();
+
+// La sincronización con la nube solo funciona con la sesión iniciada.
+watch(
+  () => auth.isSignedIn,
+  (signedIn) => (signedIn ? budgetsStore.startSync() : budgetsStore.stopSync()),
+  { immediate: true },
+);
+
+// Si la nube dice que la sesión ya no vale, se vuelve a pedir el login (lo pendiente sigue en local).
+watch(
+  () => budgetsStore.authExpired,
+  (expired) => expired && auth.signOut(),
+);
 
 // Si la sesión termina (caducada o cerrada en otra pestaña), se vuelve al login.
 watch(

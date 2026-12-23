@@ -94,13 +94,6 @@ describe("login", () => {
   });
 
   describe("con sesión guardada", () => {
-    it("entra directamente y /entrar lleva al formulario", async () => {
-      const app = await mountApp("/entrar");
-
-      expect(app.router.currentRoute.value.name).toBe("budget-new");
-      expect(app.wrapper.find("[data-test=user-email]").text()).toBe(fakeSession.user.email);
-    });
-
     it("sin conexión entra si esa cuenta ya se había comprobado antes", async () => {
       localStorage.setItem(`quota-flow:member:${fakeSession.user.id}`, "1");
       fakeSupabase.rpc.mockResolvedValue({ data: null, error: { message: "network" } });

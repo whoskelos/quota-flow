@@ -165,7 +165,7 @@ describe("useBudgetsStore", () => {
       const reloaded = freshStore();
 
       expect(reloaded.getBudget(id).data.cliente.nombre).toBe("Ayuntamiento");
-      expect(JSON.parse(localStorage.getItem(BUDGETS_STORAGE_KEY)).version).toBe(1);
+      expect(JSON.parse(localStorage.getItem(BUDGETS_STORAGE_KEY)).version).toBe(2);
     });
 
     it("con JSON corrupto arranca vacío, avisa y conserva una copia", () => {
